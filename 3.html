@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ArchiNest Design Studio — Digital Invoice / វិក្កយបត្រឌីជីថល</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Khmer:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: 'Inter', 'Noto Sans Khmer', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: #eef1f5;
+      color: #1f2937;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .invoice-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      box-shadow: 0 12px 35px rgba(15, 23, 42, 0.08);
+      border: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    [contenteditable="true"] {
+      outline: none;
+      border-radius: 4px;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    [contenteditable="true"]:hover {
+      background-color: #f8fafc;
+    }
+
+    [contenteditable="true"]:focus {
+      background-color: #eff6ff;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+    }
+
+    input[type="number"].summary-input::-webkit-inner-spin-button,
+    input[type="number"].summary-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"].summary-input {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    .khqr-header [contenteditable="true"]:hover,
+    .khqr-header [contenteditable="true"]:focus {
+      background-color: rgba(255, 255, 255, 0.16) !important;
+      color: #ffffff !important;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35) !important;
+    }
+
+    .upload-target {
+      position: relative;
+      cursor: pointer;
+    }
+
+    .upload-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      border-radius: 6px;
+      text-align: center;
+      padding: 6px;
+      pointer-events: none;
+    }
+
+    .upload-target:hover .upload-overlay,
+    .upload-target:focus-visible .upload-overlay {
+      opacity: 1;
+    }
+
+    .row-actions {
+      opacity: 1;
+      transition: opacity 0.15s ease;
+    }
+
+    @media (min-width: 768px) {
+      .row-actions {
+        opacity: 0.25;
+      }
+      tr:hover .row-actions,
+      tr:focus-within .row-actions {
+        opacity: 1;
+      }
+    }
+
+    /* KHQR Card Styling matching the reference */
+    .khqr-card {
+      width: 220px;
+      border: 1.5px solid #2c3e50;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    }
+
+    .khqr-header {
+      background: #173459;
+      color: #ffffff;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .khqr-red-band {
+      background: #e12529;
+      color: #ffffff;
+      text-align: center;
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.08em;
+      padding: 4px 8px;
+      position: relative;
+    }
+
+    .khqr-red-band::after {
+      content: "";
+      position: absolute;
+      right: 0;
+      bottom: -8px;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 14px 8px 0;
+      border-color: transparent #b51a1d transparent transparent;
+    }
+
+    /* Print Styles — Guaranteed Single A4 Portrait Page (Mobile & Desktop) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 7mm;
+      }
+      html, body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        font-size: 11px !important;
+        line-height: 1.35 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .invoice-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: var(--print-sheet-height, auto) !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+      }
+      .print-header-row {
+        display: flex !important;
+        flex-direction: row !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        gap: 14px !important;
+        padding-bottom: 10px !important;
+      }
+      .print-header-meta {
+        width: auto !important;
+        min-width: 235px !important;
+      }
+      #logoContainer {
+        height: 66px !important;
+      }
+      #defaultLogoSvg, #customLogoImg {
+        max-height: 66px !important;
+      }
+      .print-company-title {
+        font-size: 18px !important;
+      }
+      .print-invoice-title {
+        font-size: 21px !important;
+        margin-bottom: 6px !important;
+      }
+      .print-bill-to {
+        padding-top: 10px !important;
+        padding-bottom: 10px !important;
+      }
+      .print-table-section {
+        margin-bottom: 10px !important;
+      }
+      table th, table td {
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+      }
+      .print-bottom-grid {
+        display: grid !important;
+        grid-template-columns: 6fr 6fr !important;
+        gap: 18px !important;
+        padding-top: 4px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .print-col-5, .print-col-7 {
+        grid-column: auto !important;
+      }
+      .khqr-card {
+        width: 176px !important;
+        box-shadow: none !important;
+      }
+      .khqr-header {
+        padding: 6px 8px !important;
+      }
+      #qrUploadBox {
+        width: 112px !important;
+        height: 112px !important;
+      }
+      .print-sign-col {
+        min-height: 108px !important;
+      }
+      .print-sign-line {
+        min-height: 42px !important;
+        height: auto !important;
+      }
+      .invoice-footer {
+        position: static !important;
+        margin-top: var(--print-footer-gap, auto) !important;
+        padding-top: 8px !important;
+        border-top: 1px solid #e2e8f0 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      tr, .khqr-card {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      [contenteditable="true"]:hover,
+      [contenteditable="true"]:focus {
+        background-color: transparent !important;
+        box-shadow: none !important;
+      }
+      .upload-overlay {
+        display: none !important;
+      }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body class="py-4 px-2 sm:px-4 md:py-8">
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="logoFileInput" accept="image/*" class="hidden" />
+  <input type="file" id="qrFileInput" accept="image/*" class="hidden" />
+
+  <!-- Top Interactive Toolbar (Hidden when printing) -->
+  <div class="no-print max-w-[210mm] mx-auto mb-4 bg-white border border-slate-200 rounded-xl shadow-sm px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-800 text-white font-bold text-sm">AN</span>
+      <div>
+        <div class="text-xs sm:text-sm font-bold text-slate-800 leading-tight">ArchiNest Digital Invoice</div>
+        <div class="text-[11px] text-slate-500 leading-tight">ចុចលើអក្សរ រូបសញ្ញា (Logo) ឬ QR Code ដើម្បីកែប្រែ</div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button id="btnChangeLogo" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span>ប្តូរ Logo</span>
+      </button>
+
+      <button id="btnChangeQr" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"/></svg>
+        <span>ប្តូរ QR Code</span>
+      </button>
+
+      <button id="btnAddRowTop" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">
+        <span>+ បន្ថែមជួរ</span>
+      </button>
+
+      <button id="btnReset" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-600 border border-slate-200 transition">
+        <span>កំណត់ឡើងវិញ</span>
+      </button>
+
+      <button id="btnPrint" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white shadow-sm transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+        <span>បោះពុម្ព / PDF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-lg shadow-lg transition-opacity"></div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="no-print fixed inset-0 z-50 hidden bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <h3 class="text-sm font-bold text-slate-900 mb-1.5">កំណត់វិក្កយបត្រឡើងវិញ?</h3>
+      <p class="text-xs text-slate-600 mb-4 leading-relaxed">ការកំណត់ឡើងវិញនឹងលុបទិន្នន័យ Logo និង QR Code ដែលអ្នកបានប្តូរ ហើយត្រឡប់ទៅទម្រង់ដើមវិញ។</p>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700">បោះបង់</button>
+        <button id="btnConfirmReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">យល់ព្រម កំណត់ឡើងវិញ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Invoice Document -->
+  <main class="invoice-sheet rounded-none sm:rounded-lg px-5 py-6 sm:px-10 sm:py-8">
+    <div class="invoice-body">
+
+    <!-- Header Section -->
+    <header class="print-header-row flex flex-col sm:flex-row justify-between items-start gap-4 pb-4 border-b border-slate-300">
+      <!-- Left: Logo + Company Name & Contact -->
+      <div class="flex-1 min-w-0">
+        <div id="logoUploadBox" class="upload-target inline-block mb-1" tabindex="0" role="button" aria-label="Click to change company logo">
+          <div id="logoContainer" class="h-24 flex items-center">
+            <!-- Default ArchiNest Architectural "AN" SVG Logo matching reference -->
+            <svg id="defaultLogoSvg" viewBox="0 0 200 120" class="h-24 w-auto" xmlns="http://www.w3.org/2000/svg">
+              <!-- Light-grey solid N in background -->
+              <polygon points="94,18 104,18 156,94 156,18 166,18 166,108 156,108 104,32 104,108 94,108" fill="#d4d4d8"/>
+              <!-- Bold black A -->
+              <polygon points="8,108 86,10 96,10 96,108 85,108 85,28 21,108" fill="#09090b"/>
+              <!-- Inner architectural building with slanted roof & vertical louvers -->
+              <polygon points="56,52 122,82 122,108 56,108" fill="#ffffff"/>
+              <polyline points="56,108 56,52 122,82 122,108" fill="none" stroke="#09090b" stroke-width="2.4" stroke-linejoin="round"/>
+              <!-- Vertical architectural louver lines -->
+              <line x1="90" y1="68" x2="90" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+              <line x1="97" y1="71" x2="97" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+              <line x1="104" y1="74" x2="104" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+              <line x1="111" y1="77" x2="111" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+              <line x1="117" y1="80" x2="117" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+              <!-- Solid black doorway/window -->
+              <rect x="71" y="83" width="8" height="25" fill="#09090b"/>
+              <line x1="53" y1="108" x2="128" y2="108" stroke="#d4d4d8" stroke-width="1.6"/>
+            </svg>
+            <img id="customLogoImg" src="" alt="Company Logo" class="hidden max-h-24 max-w-[220px] object-contain" />
+          </div>
+          <div class="upload-overlay">
+            <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span class="text-[11px] font-semibold leading-tight">ចុចដើម្បីប្តូរ Logo<br/>Click to change logo</span>
+          </div>
+        </div>
+
+        <h1 data-field="companyName" contenteditable="true" style="font-family: Georgia, 'Times New Roman', serif;" class="print-company-title text-[20px] sm:text-[21px] font-normal text-slate-900 tracking-tight leading-snug">ArchiNest Design Studio</h1>
+        <p data-field="companyContact" contenteditable="true" class="text-[11px] text-slate-700 mt-1 sm:whitespace-nowrap">Email: info@archineststudio.com | Tel: +855 69 *** 976 | Phnom Penh, Cambodia</p>
+      </div>
+
+      <!-- Right: INVOICE Title & Metadata -->
+      <div class="print-header-meta w-full sm:w-auto sm:min-w-[260px] text-left">
+        <div class="print-invoice-title text-[26px] sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight mb-2">
+          INVOICE / វិក្កយបត្រ
+        </div>
+        <div class="space-y-1 text-[12px] text-slate-800">
+          <div class="flex justify-between sm:justify-start gap-1.5">
+            <span class="text-slate-700">Invoice No. / លេខវិក្កយបត្រ:</span>
+            <span data-field="invoiceNo" contenteditable="true" class="text-slate-900">INV-2026-001</span>
+          </div>
+          <div class="flex justify-between sm:justify-start gap-1.5">
+            <span class="text-slate-700">Issue Date / កាលបរិច្ឆេទចេញ:</span>
+            <span data-field="issueDate" contenteditable="true" class="text-slate-900">14 Dec 2026</span>
+          </div>
+          <div class="flex justify-between sm:justify-start gap-1.5">
+            <span class="text-slate-700">Due Date / ថ្ងៃត្រូវទូទាត់:</span>
+            <span data-field="dueDate" contenteditable="true" class="text-slate-900">28 Dec 2026</span>
+          </div>
+          <div class="flex justify-between sm:justify-start gap-1.5">
+            <span class="text-slate-700">Project Ref / លេខកូដគម្រោង:</span>
+            <span data-field="projectRef" contenteditable="true" class="text-slate-900">AN-ARC-2612</span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-start gap-2 pt-1">
+            <span class="text-slate-700">Status / ស្ថានភាព:</span>
+            <button id="statusBadge" type="button" title="ចុចដើម្បីប្តូរស្ថានភាព" class="px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wide cursor-pointer transition select-none bg-[#fde8d7] text-slate-900 border border-[#f5d0b5]">
+              UNPAID / មិនទាន់ទូទាត់
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Bill To Section -->
+    <section class="print-bill-to py-5">
+      <div class="text-xs sm:text-sm font-extrabold text-slate-900 uppercase tracking-wide mb-1.5">
+        BILL TO / ជូនចំពោះ៖
+      </div>
+      <div class="space-y-1 text-xs sm:text-[13px] text-slate-800">
+        <div>
+          <span class="text-slate-600">Client Name:</span>
+          <span data-field="clientName" contenteditable="true" class="font-semibold text-slate-900 ml-1">THAI MALIN</span>
+        </div>
+        <div>
+          <span class="text-slate-600">Project:</span>
+          <span data-field="projectTitle" contenteditable="true" class="font-medium text-slate-900 ml-1">Modern Residential Villa Design / គម្រោង៖ ការរចនាវីឡាស្នាក់នៅទំនើប</span>
+        </div>
+        <div>
+          <span class="text-slate-600">Phone:</span>
+          <span data-field="clientPhone" contenteditable="true" class="font-medium text-slate-900 ml-1">069 **** 976</span>
+        </div>
+        <div>
+          <span class="text-slate-600">Location:</span>
+          <span data-field="clientLocation" contenteditable="true" class="font-medium text-slate-900 ml-1">Phnom Penh, Cambodia</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services Table -->
+    <section class="print-table-section mb-6">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-xs sm:text-[13px]">
+          <thead>
+            <tr class="bg-[#2c3a47] text-white">
+              <th class="py-2.5 px-2.5 text-center font-semibold border border-[#2c3a47] w-10">#</th>
+              <th class="py-2.5 px-3 text-left font-semibold border border-[#2c3a47]">DESCRIPTION / បរិយាយសេវាកម្ម</th>
+              <th class="py-2.5 px-2.5 text-center font-semibold border border-[#2c3a47] w-16">QTY<br/><span class="font-normal text-[11px]">ចំនួន</span></th>
+              <th class="py-2.5 px-2.5 text-center font-semibold border border-[#2c3a47] w-20">UNIT<br/><span class="font-normal text-[11px]">ឯកតា</span></th>
+              <th class="py-2.5 px-3 text-right font-semibold border border-[#2c3a47] w-28">UNIT PRICE<br/><span class="font-normal text-[11px]">តម្លៃឯកតា</span></th>
+              <th class="py-2.5 px-3 text-right font-semibold border border-[#2c3a47] w-28">TOTAL<br/><span class="font-normal text-[11px]">សរុប</span></th>
+              <th class="no-print py-2.5 px-1.5 bg-white border-0 w-7"></th>
+            </tr>
+          </thead>
+          <tbody id="invoiceItemsBody">
+            <!-- Rendered by JS -->
+          </tbody>
+
+        </table>
+      </div>
+
+      <div class="no-print mt-2.5 flex flex-wrap items-center gap-2">
+        <button id="btnAddRow" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1.5 rounded-md transition">
+          <span>+ បន្ថែមសេវាកម្ម / Add Service Row</span>
+        </button>
+        <button id="btnAddSection" type="button" class="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 hover:text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-md transition">
+          <span>+ បន្ថែមចំណងជើងក្រុម / Add Highlight Section</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Bottom Section: Payment Information + Terms (Left) & Financial Summary + Signature (Right) -->
+    <section class="print-bottom-grid grid grid-cols-1 md:grid-cols-12 gap-6 pt-2 items-start">
+      <!-- Left Column: Payment Information Card & Terms -->
+      <div class="print-col-5 md:col-span-6 space-y-3">
+        <!-- Full-size uploaded QR Card (shown when user uploads their own full bank QR card) -->
+        <div id="fullQrCardBox" class="hidden upload-target w-full max-w-[260px] print:max-w-[200px] rounded-xl overflow-hidden border border-slate-300 bg-white shadow-sm" tabindex="0" role="button" aria-label="Click to change bank QR code">
+          <img id="fullCustomQrImg" src="" alt="Bank QR Code" class="w-full h-auto block object-contain" />
+          <div class="upload-overlay">
+            <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span class="text-[11px] font-semibold leading-tight">ចុចដើម្បីប្តូរ QR<br/>Click to change QR</span>
+          </div>
+        </div>
+
+        <!-- Built-in Payment Information Card matching reference -->
+        <div id="builtInKhqrCard" class="border border-slate-200 rounded-xl p-3.5 bg-white shadow-sm">
+          <div class="flex items-center gap-1.5 mb-2.5">
+            <span class="w-2 h-2 rounded-full bg-rose-500 inline-block shrink-0"></span>
+            <h2 class="text-[11px] sm:text-xs font-extrabold text-slate-900 tracking-wide">
+              PAYMENT INFORMATION <span class="text-slate-400 font-normal mx-1">/</span> <span class="font-bold">ព័ត៌មានទូទាត់ប្រាក់</span>
+            </h2>
+          </div>
+
+          <div class="grid grid-cols-12 gap-3 items-stretch">
+            <!-- Mini KHQR Card (Left) -->
+            <div class="col-span-5 border border-slate-200 rounded-lg overflow-hidden bg-white flex flex-col">
+              <div class="bg-[#e12529] text-white text-center font-extrabold text-[11px] tracking-widest py-1">KHQR</div>
+              <div class="px-2 pt-2 pb-1 text-left">
+                <div data-field="qrCardHolder" contenteditable="true" class="text-[10px] font-bold text-slate-900 truncate">THAI MALIN</div>
+              </div>
+              <div class="px-2 pb-1.5 flex-1 flex flex-col items-center justify-center">
+                <div id="qrUploadBox" class="upload-target w-24 h-24 flex items-center justify-center border border-dashed border-slate-200 rounded p-1 bg-white" tabindex="0" role="button" aria-label="Click to change bank QR code">
+                  <svg id="defaultQrSvg" viewBox="0 0 120 120" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="120" height="120" fill="#ffffff"/>
+                    <rect x="8" y="8" width="28" height="28" fill="none" stroke="#111827" stroke-width="4.5"/>
+                    <rect x="16" y="16" width="12" height="12" fill="#111827"/>
+                    <rect x="84" y="8" width="28" height="28" fill="none" stroke="#111827" stroke-width="4.5"/>
+                    <rect x="92" y="16" width="12" height="12" fill="#111827"/>
+                    <rect x="8" y="84" width="28" height="28" fill="none" stroke="#111827" stroke-width="4.5"/>
+                    <rect x="16" y="92" width="12" height="12" fill="#111827"/>
+                    <g fill="#111827">
+                      <rect x="44" y="10" width="8" height="8"/><rect x="58" y="10" width="8" height="8"/><rect x="70" y="10" width="6" height="8"/>
+                      <rect x="44" y="24" width="12" height="6"/><rect x="64" y="24" width="12" height="6"/>
+                      <rect x="10" y="44" width="8" height="12"/><rect x="24" y="44" width="12" height="6"/><rect x="44" y="44" width="10" height="10"/>
+                      <rect x="64" y="44" width="10" height="10"/><rect x="84" y="44" width="12" height="6"/><rect x="102" y="44" width="8" height="12"/>
+                      <rect x="16" y="62" width="14" height="6"/><rect x="44" y="62" width="10" height="10"/><rect x="64" y="62" width="10" height="10"/>
+                      <rect x="88" y="62" width="14" height="8"/><rect x="44" y="84" width="12" height="8"/><rect x="64" y="84" width="12" height="8"/>
+                      <rect x="84" y="84" width="12" height="12"/><rect x="102" y="84" width="8" height="8"/>
+                      <rect x="44" y="100" width="22" height="8"/><rect x="74" y="100" width="12" height="8"/><rect x="94" y="100" width="16" height="8"/>
+                    </g>
+                  </svg>
+                  <img id="customQrImg" src="" alt="Bank QR Code" class="hidden w-full h-full object-contain" />
+                  <div class="upload-overlay">
+                    <span class="text-[10px] font-semibold leading-tight">ប្តូរ QR</span>
+                  </div>
+                </div>
+                <div data-field="qrSubLabel" contenteditable="true" class="text-[9px] text-slate-400 mt-1 text-center">ACLEDA KHQR</div>
+              </div>
+            </div>
+
+            <!-- Bank Account Info (Right) -->
+            <div class="col-span-7 flex flex-col justify-between text-[11px] space-y-1.5">
+              <div id="bankHeader" class="khqr-header rounded-md px-2.5 py-1.5 text-left">
+                <span data-field="bankName" contenteditable="true" class="font-bold text-[10.5px] text-white leading-snug block">ACLEDA BANK PLC. • ធនាគារ អេស៊ីលីដា</span>
+              </div>
+
+              <div class="space-y-1">
+                <div class="text-[9.5px] font-semibold uppercase tracking-wide text-slate-400">ACCOUNT NAME / ឈ្មោះគណនី</div>
+                <div data-field="qrAccountName" contenteditable="true" class="font-extrabold text-xs text-slate-900">THAI MALIN</div>
+              </div>
+
+              <div class="space-y-0.5 text-[11px] text-slate-800 font-medium">
+                <div data-field="qrPhoneKhr" contenteditable="true">៛ 069 **** 976 (រៀល / KHR)</div>
+                <div data-field="qrPhoneUsd" contenteditable="true">$ 069 **** 976 (ដុល្លារ / USD)</div>
+              </div>
+
+              <div data-field="qrHint" contenteditable="true" class="text-[9.5px] text-slate-400 leading-snug pt-0.5">
+                ស្កេនទូទាត់ ជាមួយគ្រប់កម្មវិធីទូរស័ព្ទដែលគាំទ្រ KHQR
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Bank Theme & QR Mode Selector (Hidden on print) -->
+        <div id="bankThemeControls" class="no-print flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+          <span>ពណ៌ធនាគារ:</span>
+          <button type="button" data-bank-color="#173459" class="bank-color-btn w-4 h-4 rounded-full bg-[#173459] border border-slate-300" title="ACLEDA Navy"></button>
+          <button type="button" data-bank-color="#005e7d" class="bank-color-btn w-4 h-4 rounded-full bg-[#005e7d] border border-slate-300" title="ABA Teal"></button>
+          <button type="button" data-bank-color="#84bd00" class="bank-color-btn w-4 h-4 rounded-full bg-[#84bd00] border border-slate-300" title="Wing Green"></button>
+          <button type="button" data-bank-color="#1f2937" class="bank-color-btn w-4 h-4 rounded-full bg-[#1f2937] border border-slate-300" title="Dark Slate"></button>
+          <button id="btnToggleQrMode" type="button" class="hidden ml-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium border border-slate-200 transition">ដាក់ក្នុងស៊ុម KHQR</button>
+        </div>
+
+        <!-- Terms & Notes -->
+        <div class="pt-1">
+          <h3 class="text-[11px] font-extrabold text-slate-900 uppercase tracking-wide mb-1">
+            TERMS &amp; NOTES <span class="text-slate-400 font-normal mx-1">/</span> លក្ខខណ្ឌ និងកំណត់សម្គាល់
+          </h3>
+          <div class="text-[11px] text-slate-600 space-y-0.5 leading-relaxed">
+            <div data-field="termsEn" contenteditable="true">• 50% deposit upon design commencement; 50% upon final drawing delivery.</div>
+            <div data-field="termsKm" contenteditable="true">• កក់ប្រាក់ ៥០% ពេលចាប់ផ្តើមរចនា និងទូទាត់ ៥០% ពេលប្រគល់ប្លង់រួចរាល់។</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Financial Summary (Discount & Deposit) + Authorized Signature -->
+      <div class="print-col-7 md:col-span-6 space-y-4">
+        <!-- Financial Summary Panel -->
+        <div class="border-t-2 border-slate-800 pt-2.5 space-y-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="font-medium text-slate-700">Subtotal</div>
+              <div class="text-[11px] text-slate-500">សរុបបឋម</div>
+            </div>
+            <div id="subtotalCell" class="font-bold text-slate-900 text-sm">$2,350.00</div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="discountInput" class="text-slate-700 font-medium">Discount បញ្ចុះតម្លៃ <span class="font-semibold">$</span></label>
+            <input id="discountInput" type="number" min="0" step="any" value="0" class="summary-input w-24 text-right font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 print:border-0 print:bg-transparent print:px-0" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="taxInput" class="text-slate-700 font-medium">VAT / Tax (%) ពន្ធ (%)</label>
+            <div class="flex items-center gap-0.5">
+              <input id="taxInput" type="number" min="0" step="any" value="0" class="summary-input w-16 text-right font-semibold text-slate-900 bg-slate-50 border border-slate-200 rounded px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-blue-500/30 print:border-0 print:bg-transparent print:px-0" />
+              <span class="text-slate-600 font-medium">%</span>
+            </div>
+          </div>
+
+          <div class="flex items-start justify-between pt-2 border-t border-slate-200">
+            <div>
+              <div class="font-extrabold text-slate-900 uppercase tracking-wide text-xs">GRAND TOTAL</div>
+              <div class="text-[11px] font-semibold text-slate-600">ទឹកប្រាក់សរុប</div>
+            </div>
+            <div class="text-right">
+              <div id="grandTotalCell" class="font-extrabold text-slate-900 text-base leading-tight">$2,350.00</div>
+              <div id="grandTotalKhrCell" class="text-[11px] text-slate-500 font-medium">9,635,000 ៛</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <div>
+              <label for="depositInput" class="font-medium text-slate-700 block">Deposit Paid ($)</label>
+              <span class="text-[11px] text-slate-500">ប្រាក់បានកក់</span>
+            </div>
+            <input id="depositInput" type="number" min="0" step="any" value="0" class="summary-input w-24 text-right font-bold text-emerald-600 bg-emerald-50/60 border border-emerald-200 rounded px-2 py-0.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 print:border-0 print:bg-transparent print:px-0" />
+          </div>
+
+          <!-- Dark Balance Due Card -->
+          <div class="bg-[#111827] text-white rounded-lg px-4 py-2.5 flex items-center justify-between mt-1.5">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-amber-400">BALANCE DUE</div>
+              <div class="text-[11px] text-slate-300">ទឹកប្រាក់ត្រូវទូទាត់</div>
+            </div>
+            <div class="text-right">
+              <div id="totalDueCell" class="text-lg font-extrabold text-white leading-tight">$2,350.00</div>
+              <div id="totalDueKhrCell" class="text-[11px] text-slate-300 font-medium">9,635,000 ៛</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authorized Signature matching reference -->
+        <div class="pt-3 text-center">
+          <div data-field="companySignScript" contenteditable="true" style="font-family: Georgia, 'Times New Roman', serif;" class="italic text-lg text-slate-400 pb-1.5 border-b border-slate-300">
+            ArchiNest Studio
+          </div>
+          <div class="text-xs font-bold text-slate-800 mt-1.5">Authorized Signature</div>
+          <div class="text-[11px] text-slate-500">ហត្ថលេខា និងត្រាក្រុមហ៊ុន</div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <!-- Footer Note -->
+    <footer class="invoice-footer mt-6 pt-3 border-t border-slate-200 text-center space-y-1">
+      <p data-field="footerThanks" contenteditable="true" class="text-xs font-semibold text-slate-800">
+        Thank you for choosing ArchiNest Design Studio! / សូមអរគុណសម្រាប់ការគាំទ្រ ArchiNest Design Studio!
+      </p>
+      <p data-field="footerNote" contenteditable="true" class="text-[11px] text-slate-500">
+        Note: Payment due within 14 days from issue date. All architectural drawings remain the property of ArchiNest Design Studio until fully paid.
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'archinest_digital_invoice_v1';
+
+    const STATUS_OPTIONS = [
+      { label: 'UNPAID / មិនទាន់ទូទាត់', cls: 'bg-[#fde8d7] text-slate-900 border-[#f5d0b5]' },
+      { label: 'PAID / បានទូទាត់', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+      { label: 'PARTIAL / ទូទាត់ខ្លះ', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+      { label: 'OVERDUE / ហួសកំណត់', cls: 'bg-rose-100 text-rose-800 border-rose-200' }
+    ];
+
+    const DEFAULT_STATE = {
+      fields: {
+        companyName: 'ArchiNest Design Studio',
+        companyContact: 'Email: info@archineststudio.com | Tel: +855 69 *** 976 | Phnom Penh, Cambodia',
+        invoiceNo: 'INV-2026-001',
+        issueDate: '14 Dec 2026',
+        dueDate: '28 Dec 2026',
+        projectRef: 'AN-ARC-2612',
+        clientName: 'THAI MALIN',
+        projectTitle: 'Modern Residential Villa Design / គម្រោង៖ ការរចនាវីឡាស្នាក់នៅទំនើប',
+        clientPhone: '069 **** 976',
+        clientLocation: 'Phnom Penh, Cambodia',
+        bankName: 'ACLEDA BANK PLC. • ធនាគារ អេស៊ីលីដា',
+        qrCardHolder: 'THAI MALIN',
+        qrSubLabel: 'ACLEDA KHQR',
+        qrAccountName: 'THAI MALIN',
+        qrPhoneKhr: '៛ 069 **** 976 (រៀល / KHR)',
+        qrPhoneUsd: '$ 069 **** 976 (ដុល្លារ / USD)',
+        qrHint: 'ស្កេនទូទាត់ ជាមួយគ្រប់កម្មវិធីទូរស័ព្ទដែលគាំទ្រ KHQR',
+        termsEn: '• 50% deposit upon design commencement; 50% upon final drawing delivery.',
+        termsKm: '• កក់ប្រាក់ ៥០% ពេលចាប់ផ្តើមរចនា និងទូទាត់ ៥០% ពេលប្រគល់ប្លង់រួចរាល់។',
+        companySignScript: 'ArchiNest Studio',
+        footerThanks: 'Thank you for choosing ArchiNest Design Studio! / សូមអរគុណសម្រាប់ការគាំទ្រ ArchiNest Design Studio!',
+        footerNote: 'Note: Payment due within 14 days from issue date. All architectural drawings remain the property of ArchiNest Design Studio until fully paid.'
+      },
+      statusIndex: 0,
+      bankColor: '#173459',
+      discount: 0,
+      taxRate: 0,
+      deposit: 0,
+      logoDataUrl: '',
+      qrDataUrl: '',
+      qrFullMode: true,
+      items: [
+        {
+          id: 1,
+          descEn: 'Architectural Concept & 2D Floor Plan Design',
+          descKm: 'ការរចនាគំនិតស្ថាបត្យកម្ម និងប្លង់បាត 2D',
+          qty: 1,
+          unit: 'Set',
+          price: 850
+        },
+        {
+          id: 2,
+          descEn: '3D Exterior & Interior Photorealistic Rendering',
+          descKm: 'ការរចនារូបភាព 3D ផ្នែកខាងក្រៅ និងខាងក្នុង',
+          qty: 1,
+          unit: 'Set',
+          price: 650
+        },
+        {
+          id: 3,
+          descEn: 'Detailed Construction & Structural CAD Drawings',
+          descKm: 'ប្លង់លម្អិតស្ថាបត្យកម្មនិងសំណង់ (Architectural & Structural CAD)',
+          qty: 1,
+          unit: 'Set',
+          price: 500
+        },
+        {
+          id: 4,
+          descEn: 'Architectural Design Consultation',
+          descKm: 'សេវាកម្មប្រឹក្សាយោបល់ផ្នែកស្ថាបត្យកម្ម',
+          qty: 1,
+          unit: 'Session',
+          price: 350
+        }
+      ]
+    };
+
+    let state = loadState();
+    let toastTimer = null;
+
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        return {
+          ...cloneDefault(),
+          ...parsed,
+          fields: { ...DEFAULT_STATE.fields, ...(parsed.fields || {}) },
+          items: Array.isArray(parsed.items) && parsed.items.length ? parsed.items : cloneDefault().items
+        };
+      } catch (e) {
+        return cloneDefault();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage quota errors in restricted contexts
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2400);
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val);
+      const safe = Number.isFinite(num) ? num : 0;
+      return '$' + safe.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function parseNum(str) {
+      const cleaned = String(str).replace(/[^0-9.-]/g, '');
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) && num >= 0 ? num : 0;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderFields() {
+      document.querySelectorAll('[data-field]').forEach((el) => {
+        const key = el.getAttribute('data-field');
+        const val = state.fields[key] ?? '';
+        el.textContent = val || (key.includes('SignName') ? '\u00A0' : '');
+      });
+      document.getElementById('discountInput').value = state.discount ?? 0;
+      document.getElementById('taxInput').value = state.taxRate ?? 0;
+      document.getElementById('depositInput').value = state.deposit ?? 0;
+      renderStatus();
+      renderImages();
+      document.getElementById('bankHeader').style.backgroundColor = state.bankColor || '#173459';
+    }
+
+    function renderStatus() {
+      const badge = document.getElementById('statusBadge');
+      const opt = STATUS_OPTIONS[state.statusIndex % STATUS_OPTIONS.length];
+      badge.textContent = opt.label;
+      badge.className = 'px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wide cursor-pointer transition select-none border ' + opt.cls;
+    }
+
+    function renderImages() {
+      const defaultLogo = document.getElementById('defaultLogoSvg');
+      const customLogo = document.getElementById('customLogoImg');
+      if (state.logoDataUrl) {
+        customLogo.src = state.logoDataUrl;
+        customLogo.classList.remove('hidden');
+        defaultLogo.classList.add('hidden');
+      } else {
+        customLogo.src = '';
+        customLogo.classList.add('hidden');
+        defaultLogo.classList.remove('hidden');
+      }
+
+      const defaultQr = document.getElementById('defaultQrSvg');
+      const customQr = document.getElementById('customQrImg');
+      const fullBox = document.getElementById('fullQrCardBox');
+      const fullImg = document.getElementById('fullCustomQrImg');
+      const builtInCard = document.getElementById('builtInKhqrCard');
+      const toggleModeBtn = document.getElementById('btnToggleQrMode');
+
+      if (state.qrDataUrl) {
+        toggleModeBtn.classList.remove('hidden');
+        if (state.qrFullMode !== false) {
+          fullImg.src = state.qrDataUrl;
+          fullBox.classList.remove('hidden');
+          builtInCard.classList.add('hidden');
+          toggleModeBtn.textContent = 'ដាក់ក្នុងស៊ុម KHQR';
+        } else {
+          fullBox.classList.add('hidden');
+          builtInCard.classList.remove('hidden');
+          customQr.src = state.qrDataUrl;
+          customQr.classList.remove('hidden');
+          defaultQr.classList.add('hidden');
+          toggleModeBtn.textContent = 'បង្ហាញរូប QR ពេញ';
+        }
+      } else {
+        toggleModeBtn.classList.add('hidden');
+        fullBox.classList.add('hidden');
+        builtInCard.classList.remove('hidden');
+        fullImg.src = '';
+        customQr.src = '';
+        customQr.classList.add('hidden');
+        defaultQr.classList.remove('hidden');
+      }
+    }
+
+    const HIGHLIGHT_PALETTE = [
+      { bg: '', text: '', label: 'ធម្មតា' },
+      { bg: '#fef3c7', text: '#1f2937', label: 'លឿងស្រាល' },
+      { bg: '#dbeafe', text: '#1e3a8a', label: 'ខៀវស្រាល' },
+      { bg: '#dcfce7', text: '#14532d', label: 'បៃតងស្រាល' },
+      { bg: '#ffe4e6', text: '#881337', label: 'ផ្កាឈូកស្រាល' },
+      { bg: '#e2e8f0', text: '#0f172a', label: 'ប្រផេះ' },
+      { bg: '#2c3a47', text: '#ffffff', label: 'ទឹកប៊ិចចាស់' }
+    ];
+
+    function getHighlightStyle(bg) {
+      if (!bg) return { bg: '', text: '' };
+      const match = HIGHLIGHT_PALETTE.find((c) => c.bg === bg);
+      return match || { bg, text: '#1f2937' };
+    }
+
+    function renderItems() {
+      const tbody = document.getElementById('invoiceItemsBody');
+      tbody.innerHTML = '';
+
+      let itemCounter = 0;
+
+      state.items.forEach((item, idx) => {
+        const tr = document.createElement('tr');
+        const hl = getHighlightStyle(item.bgColor);
+        const defaultBg = idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white';
+        const rowStyle = hl.bg ? `background-color: ${hl.bg}; color: ${hl.text};` : '';
+        const textCls = hl.text === '#ffffff' ? 'text-white' : '';
+
+        if (item.type === 'section') {
+          tr.className = hl.bg ? '' : 'bg-slate-100';
+          if (rowStyle) tr.setAttribute('style', rowStyle);
+          tr.innerHTML = `
+            <td colspan="6" class="py-2 px-3 border border-slate-300 font-bold text-xs sm:text-[13px] ${textCls}">
+              <div contenteditable="true" data-item-id="${item.id}" data-prop="title" class="leading-snug">${escapeHtml(item.title || 'ចំណងជើងក្រុម / Section Title')}</div>
+            </td>
+            <td class="no-print py-1.5 px-1 text-center align-middle border-0 whitespace-nowrap">
+              <div class="row-actions inline-flex items-center gap-0.5">
+                <button type="button" data-insert-after="${item.id}" title="បន្ថែមសេវាកម្មខាងក្រោមជួរនេះ" class="w-5 h-5 rounded text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100">+</button>
+                <button type="button" data-section-after="${item.id}" title="បន្ថែមចំណងជើងក្រុមខាងក្រោម" class="w-5 h-5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100">§</button>
+                <button type="button" data-cycle-color="${item.id}" title="ប្តូរពណ៌ Highlight" class="w-5 h-5 rounded text-[10px] border border-slate-300 bg-white hover:bg-slate-100">🎨</button>
+                <button type="button" data-delete-id="${item.id}" title="លុបជួរនេះ" class="w-5 h-5 rounded text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50">&times;</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+          return;
+        }
+
+        itemCounter += 1;
+        const rowTotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
+        const indexLabel = String(itemCounter).padStart(2, '0');
+
+        tr.className = hl.bg ? '' : defaultBg;
+        if (rowStyle) tr.setAttribute('style', rowStyle);
+        tr.innerHTML = `
+          <td class="py-2.5 px-2.5 text-center font-medium border border-slate-300 align-middle ${textCls || 'text-slate-700'}">${indexLabel}</td>
+          <td class="py-2.5 px-3 border border-slate-300 align-middle">
+            <div contenteditable="true" data-item-id="${item.id}" data-prop="descEn" class="font-medium leading-snug ${textCls || 'text-slate-900'}">${escapeHtml(item.descEn)}</div>
+            <div contenteditable="true" data-item-id="${item.id}" data-prop="descKm" class="text-[11.5px] leading-snug mt-0.5 ${textCls || 'text-slate-700'}">${escapeHtml(item.descKm)}</div>
+          </td>
+          <td contenteditable="true" data-item-id="${item.id}" data-prop="qty" class="py-2.5 px-2.5 text-center border border-slate-300 align-middle ${textCls || 'text-slate-800'}">${item.qty}</td>
+          <td contenteditable="true" data-item-id="${item.id}" data-prop="unit" class="py-2.5 px-2.5 text-center border border-slate-300 align-middle ${textCls || 'text-slate-800'}">${escapeHtml(item.unit)}</td>
+          <td contenteditable="true" data-item-id="${item.id}" data-prop="price" class="py-2.5 px-3 text-right border border-slate-300 align-middle ${textCls || 'text-slate-800'}">${formatCurrency(item.price)}</td>
+          <td data-total-id="${item.id}" class="py-2.5 px-3 text-right font-medium border border-slate-300 align-middle ${textCls || 'text-slate-900'}">${formatCurrency(rowTotal)}</td>
+          <td class="no-print py-1.5 px-1 text-center align-middle border-0 whitespace-nowrap">
+            <div class="row-actions inline-flex items-center gap-0.5">
+              <button type="button" data-insert-after="${item.id}" title="បន្ថែមសេវាកម្មខាងក្រោមជួរនេះ" class="w-5 h-5 rounded text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100">+</button>
+              <button type="button" data-section-after="${item.id}" title="បន្ថែមចំណងជើងក្រុមខាងក្រោម" class="w-5 h-5 rounded text-[10px] font-bold text-amber-700 bg-amber-50 hover:bg-amber-100">§</button>
+              <button type="button" data-cycle-color="${item.id}" title="ប្តូរពណ៌ Highlight" class="w-5 h-5 rounded text-[10px] border border-slate-300 bg-white hover:bg-slate-100">🎨</button>
+              <button type="button" data-delete-id="${item.id}" title="លុបជួរនេះ" class="w-5 h-5 rounded text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50">&times;</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      updateTotals();
+    }
+
+    function formatKhr(usd) {
+      const khr = Math.round((Number.isFinite(usd) ? usd : 0) * 4100);
+      return khr.toLocaleString('en-US') + ' ៛';
+    }
+
+    function updateTotals() {
+      const subtotal = state.items.reduce((sum, item) => {
+        if (item.type === 'section') return sum;
+        return sum + (Number(item.qty) || 0) * (Number(item.price) || 0);
+      }, 0);
+      const discount = Math.max(0, Number(state.discount) || 0);
+      const taxRate = Math.max(0, Number(state.taxRate) || 0);
+      const deposit = Math.max(0, Number(state.deposit) || 0);
+
+      const afterDiscount = Math.max(0, subtotal - discount);
+      const grandTotal = afterDiscount * (1 + taxRate / 100);
+      const balanceDue = Math.max(0, grandTotal - deposit);
+
+      document.getElementById('subtotalCell').textContent = formatCurrency(subtotal);
+      document.getElementById('grandTotalCell').textContent = formatCurrency(grandTotal);
+      document.getElementById('grandTotalKhrCell').textContent = formatKhr(grandTotal);
+      document.getElementById('totalDueCell').textContent = formatCurrency(balanceDue);
+      document.getElementById('totalDueKhrCell').textContent = formatKhr(balanceDue);
+    }
+
+    function nextItemId() {
+      return state.items.length ? Math.max(...state.items.map((i) => i.id)) + 1 : 1;
+    }
+
+    function addItemRow(afterId = null) {
+      const newRow = {
+        id: nextItemId(),
+        type: 'item',
+        descEn: 'New Architectural Service',
+        descKm: 'សេវាកម្មស្ថាបត្យកម្មថ្មី',
+        qty: 1,
+        unit: 'Set',
+        price: 0,
+        bgColor: ''
+      };
+      if (afterId !== null) {
+        const idx = state.items.findIndex((i) => i.id === afterId);
+        if (idx !== -1) {
+          state.items.splice(idx + 1, 0, newRow);
+        } else {
+          state.items.push(newRow);
+        }
+      } else {
+        state.items.push(newRow);
+      }
+      saveState();
+      renderItems();
+      showToast('បានបន្ថែមជួរសេវាកម្មថ្មី');
+    }
+
+    function addSectionRow(afterId = null) {
+      const newSec = {
+        id: nextItemId(),
+        type: 'section',
+        title: 'Phase / Section Title — បរិយាយក្រុមសេវាកម្ម',
+        bgColor: '#fef3c7'
+      };
+      if (afterId !== null) {
+        const idx = state.items.findIndex((i) => i.id === afterId);
+        if (idx !== -1) {
+          state.items.splice(idx + 1, 0, newSec);
+        } else {
+          state.items.push(newSec);
+        }
+      } else {
+        state.items.push(newSec);
+      }
+      saveState();
+      renderItems();
+      showToast('បានបន្ថែមចំណងជើងក្រុម (Highlight)');
+    }
+
+    function handleImageUpload(file, targetKey, label) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state[targetKey] = ev.target.result;
+        saveState();
+        renderImages();
+        showToast(label);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Event Listeners
+    document.querySelectorAll('[data-field]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const key = el.getAttribute('data-field');
+        state.fields[key] = el.textContent.trim();
+        saveState();
+      });
+    });
+
+    document.getElementById('invoiceItemsBody').addEventListener('input', (e) => {
+      const target = e.target;
+      const id = Number(target.getAttribute('data-item-id'));
+      const prop = target.getAttribute('data-prop');
+      if (!id || !prop) return;
+
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+
+      if (prop === 'qty' || prop === 'price') {
+        item[prop] = parseNum(target.textContent);
+        const totalCell = document.querySelector(`[data-total-id="${id}"]`);
+        if (totalCell) {
+          totalCell.textContent = formatCurrency((Number(item.qty) || 0) * (Number(item.price) || 0));
+        }
+        updateTotals();
+      } else {
+        item[prop] = target.textContent.trim();
+      }
+      saveState();
+    });
+
+    document.getElementById('invoiceItemsBody').addEventListener('blur', (e) => {
+      const target = e.target;
+      const id = Number(target.getAttribute('data-item-id'));
+      const prop = target.getAttribute('data-prop');
+      if (!id || prop !== 'price') return;
+      const item = state.items.find((i) => i.id === id);
+      if (item) {
+        target.textContent = formatCurrency(item.price);
+      }
+    }, true);
+
+    document.getElementById('invoiceItemsBody').addEventListener('click', (e) => {
+      const insertBtn = e.target.closest('[data-insert-after]');
+      if (insertBtn) {
+        addItemRow(Number(insertBtn.getAttribute('data-insert-after')));
+        return;
+      }
+
+      const secBtn = e.target.closest('[data-section-after]');
+      if (secBtn) {
+        addSectionRow(Number(secBtn.getAttribute('data-section-after')));
+        return;
+      }
+
+      const colorBtn = e.target.closest('[data-cycle-color]');
+      if (colorBtn) {
+        const id = Number(colorBtn.getAttribute('data-cycle-color'));
+        const item = state.items.find((i) => i.id === id);
+        if (item) {
+          const curIdx = HIGHLIGHT_PALETTE.findIndex((c) => c.bg === (item.bgColor || ''));
+          const next = HIGHLIGHT_PALETTE[(curIdx + 1) % HIGHLIGHT_PALETTE.length];
+          item.bgColor = next.bg;
+          saveState();
+          renderItems();
+          showToast('ពណ៌ Highlight៖ ' + next.label);
+        }
+        return;
+      }
+
+      const btn = e.target.closest('[data-delete-id]');
+      if (!btn) return;
+      if (state.items.length <= 1) {
+        showToast('ត្រូវមានយ៉ាងហោចណាស់ ១ ជួរ');
+        return;
+      }
+      const id = Number(btn.getAttribute('data-delete-id'));
+      state.items = state.items.filter((i) => i.id !== id);
+      saveState();
+      renderItems();
+    });
+
+    document.getElementById('statusBadge').addEventListener('click', () => {
+      state.statusIndex = (state.statusIndex + 1) % STATUS_OPTIONS.length;
+      saveState();
+      renderStatus();
+    });
+
+    // Logo upload triggers
+    const logoInput = document.getElementById('logoFileInput');
+    const triggerLogoPicker = () => logoInput.click();
+    document.getElementById('logoUploadBox').addEventListener('click', triggerLogoPicker);
+    document.getElementById('logoUploadBox').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerLogoPicker();
+      }
+    });
+    document.getElementById('btnChangeLogo').addEventListener('click', triggerLogoPicker);
+    logoInput.addEventListener('change', (e) => {
+      handleImageUpload(e.target.files[0], 'logoDataUrl', 'បានប្តូរ Logo ក្រុមហ៊ុនដោយជោគជ័យ');
+      logoInput.value = '';
+    });
+
+    // QR upload triggers
+    const qrInput = document.getElementById('qrFileInput');
+    const triggerQrPicker = () => qrInput.click();
+    document.getElementById('qrUploadBox').addEventListener('click', triggerQrPicker);
+    document.getElementById('qrUploadBox').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerQrPicker();
+      }
+    });
+    document.getElementById('fullQrCardBox').addEventListener('click', triggerQrPicker);
+    document.getElementById('fullQrCardBox').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        triggerQrPicker();
+      }
+    });
+    document.getElementById('btnChangeQr').addEventListener('click', triggerQrPicker);
+    document.getElementById('btnToggleQrMode').addEventListener('click', () => {
+      state.qrFullMode = state.qrFullMode === false;
+      saveState();
+      renderImages();
+    });
+    qrInput.addEventListener('change', (e) => {
+      state.qrFullMode = true;
+      handleImageUpload(e.target.files[0], 'qrDataUrl', 'បានប្តូរ QR Code ធនាគារដោយជោគជ័យ');
+      qrInput.value = '';
+    });
+
+    // Bank color presets
+    document.querySelectorAll('.bank-color-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bankColor = btn.getAttribute('data-bank-color');
+        document.getElementById('bankHeader').style.backgroundColor = state.bankColor;
+        saveState();
+      });
+    });
+
+    // Discount, Tax & Deposit inputs
+    [
+      ['discountInput', 'discount'],
+      ['taxInput', 'taxRate'],
+      ['depositInput', 'deposit']
+    ].forEach(([elId, key]) => {
+      document.getElementById(elId).addEventListener('input', (e) => {
+        state[key] = parseNum(e.target.value);
+        saveState();
+        updateTotals();
+      });
+    });
+
+    // Add row & section buttons
+    document.getElementById('btnAddRow').addEventListener('click', () => addItemRow(null));
+    document.getElementById('btnAddRowTop').addEventListener('click', () => addItemRow(null));
+    document.getElementById('btnAddSection').addEventListener('click', () => addSectionRow(null));
+
+    function syncPrintPageHeight() {
+      const sheetEl = document.querySelector('.invoice-sheet');
+      const bodyEl = document.querySelector('.invoice-body');
+      const footerEl = document.querySelector('.invoice-footer');
+      const headerRow = document.querySelector('.print-header-row');
+      const bottomGrid = document.querySelector('.print-bottom-grid');
+      if (!sheetEl || !bodyEl || !footerEl) return;
+
+      // Temporarily simulate A4 print width & 2-column layout so mobile measures accurately
+      const prevStyle = sheetEl.getAttribute('style') || '';
+      sheetEl.style.width = '720px';
+      sheetEl.style.minHeight = 'auto';
+      if (headerRow) headerRow.style.flexDirection = 'row';
+      if (bottomGrid) {
+        bottomGrid.style.display = 'grid';
+        bottomGrid.style.gridTemplateColumns = '6fr 6fr';
+      }
+
+      const pagePx = 960; // Safe 1-page A4 printable height (~254mm)
+      const bodyPx = bodyEl.scrollHeight;
+      const footerPx = footerEl.scrollHeight;
+      const totalPx = bodyPx + footerPx;
+
+      if (totalPx <= pagePx) {
+        // Fits on 1 single A4 page -> pin footer to bottom of Page 1
+        document.documentElement.style.setProperty('--print-sheet-height', '254mm');
+        document.documentElement.style.setProperty('--print-footer-gap', 'auto');
+      } else {
+        // Spills onto Page 2 -> let Page 1 & 2 flow naturally (no blank pages),
+        // and push footer to the bottom of Page 2 (same page as QR Code)
+        document.documentElement.style.setProperty('--print-sheet-height', 'auto');
+        const bottomPx = bottomGrid ? bottomGrid.scrollHeight : 300;
+        const usedOnLastPagePx = bottomPx + footerPx + 30;
+        const remainingPx = Math.max(16, pagePx - usedOnLastPagePx);
+        const gapMm = Math.min(135, Math.round(remainingPx / 3.78));
+        document.documentElement.style.setProperty('--print-footer-gap', `${gapMm}mm`);
+      }
+
+      if (headerRow) headerRow.style.flexDirection = '';
+      if (bottomGrid) {
+        bottomGrid.style.display = '';
+        bottomGrid.style.gridTemplateColumns = '';
+      }
+      sheetEl.setAttribute('style', prevStyle);
+    }
+
+    window.addEventListener('beforeprint', syncPrintPageHeight);
+
+    // Print / Save PDF
+    document.getElementById('btnPrint').addEventListener('click', () => {
+      syncPrintPageHeight();
+      window.print();
+    });
+
+    // Reset Modal
+    const resetModal = document.getElementById('resetModal');
+    document.getElementById('btnReset').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      state = cloneDefault();
+      saveState();
+      renderFields();
+      renderItems();
+      resetModal.classList.add('hidden');
+      showToast('បានកំណត់វិក្កយបត្រឡើងវិញ');
+    });
+
+    // Initial render
+    renderFields();
+    renderItems();
+  </script>
+</body>
+</html>
